@@ -200,6 +200,31 @@ TEST_F(ParserTest, Gzip)
   EXPECT_EQ( 4 , size);
 }
 
+TEST_F(ParserTest, Deflate)
+{
+  // Same content as Gzip, but compressed with the zlib format, as the
+  // "deflate" content encoding should be.
+  readFile("deflate.txt");
+  m_headerParser->feed(m_data, m_length-20);
+  m_headerParser->feed(m_data+m_length-20, 20);
+  m_headerParser->flush();
+  int size = m_htmlParser->m_tags.size();
+  EXPECT_EQ( 4 , size);
+}
+
+TEST_F(ParserTest, RawDeflate)
+{
+  // Some servers send raw deflate data (without the zlib wrapper) even if
+  // the HTTP spec requires the zlib format. The parser needs to fall back
+  // to a raw inflate stream.
+  readFile("rawdeflate.txt");
+  m_headerParser->feed(m_data, m_length-20);
+  m_headerParser->feed(m_data+m_length-20, 20);
+  m_headerParser->flush();
+  int size = m_htmlParser->m_tags.size();
+  EXPECT_EQ( 4 , size);
+}
+
 TEST_F(ParserTest, Newline)
 {
   readFile("newline.txt");

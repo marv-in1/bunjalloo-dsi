@@ -128,6 +128,7 @@ class HeaderParser
     std::string m_redirect;
     bool m_chunked;
     bool m_gzip { false };
+    bool m_rawDeflate { false };
     int m_chunkLength;
     std::string m_chunkLengthString;
     unsigned int m_httpStatusCode { 200 };
@@ -139,6 +140,7 @@ class HeaderParser
     HeaderListener * m_headerListener { NULL };
 
     static constexpr int ZWINDOW_SIZE = 47;
+    static constexpr int ZRAW_WINDOW_SIZE = -15;
     static constexpr unsigned int WINSIZE = 16384;
 
     std::string m_cacheFile;

@@ -71,6 +71,7 @@ void HeaderParser::reset()
   m_redirect = "";
   m_chunked = false;
   m_gzip = false;
+  m_rawDeflate = false;
   m_cacheControl->reset();
   m_chunkLength = 0;
   m_chunkLengthString = "";
@@ -219,10 +220,11 @@ void HeaderParser::handleHeader(const std::string & field, const std::string & v
   }
   else if (field == "content-encoding")
   {
-    if (value == "gzip")
+    if (value == "gzip" or value == "deflate")
     {
       // oh no!
       m_gzip = true;
+      m_rawDeflate = false;
       m_stream->zalloc = Z_NULL;
       m_stream->zfree = Z_NULL;
       m_stream->opaque = Z_NULL;
@@ -456,6 +458,26 @@ void HeaderParser::fireData()
       /* inflate until out of input, output, or at end of block --
          update the total input and output counters */
       int ret = inflate(m_stream, Z_BLOCK);
+      if (ret == Z_DATA_ERROR and not m_rawDeflate
+          and m_stream->total_out == 0)
+      {
+        // Some servers send raw deflate data (no zlib/gzip header) even
+        // though the HTTP spec requires the zlib format. Retry the whole
+        // body with a raw inflate stream before giving up.
+        m_rawDeflate = true;
+        inflateEnd(m_stream);
+        m_stream->zalloc = Z_NULL;
+        m_stream->zfree = Z_NULL;
+        m_stream->opaque = Z_NULL;
+        m_stream->avail_in = length;
+        m_stream->next_in = in;
+        inflateInit2(m_stream, ZRAW_WINDOW_SIZE);
+        m_stream->avail_in = length;
+        m_stream->next_in = in;
+        m_stream->avail_out = WINSIZE;
+        m_stream->next_out = (Bytef*)m_window;
+        ret = inflate(m_stream, Z_BLOCK);
+      }
       int decoded = WINSIZE - m_stream->avail_out;
       if (ret == Z_STREAM_END)
       {

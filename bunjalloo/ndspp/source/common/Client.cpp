@@ -70,6 +70,7 @@ void Client::mbedtls_print_error(int ret)
 
 Client::Client(const char * ip, int port):
   m_ip(NULL),
+  m_host(NULL),
   m_port(port),
   m_connected(false),
   m_sslEnabled(false),
@@ -92,12 +93,102 @@ Client::~Client()
   mbedtls_x509_crt_free(&cacert);
 
   free(m_ip);
+  free(m_host);
+}
+
+// Small DNS cache
+// ===============
+//
+// Resolving a hostname is a slow operation on the DS (it can take a second or
+// more, and it blocks the UI). A single web page usually downloads many
+// elements from the same server, so caching the result of the first lookup
+// speeds up all subsequent requests considerably.
+
+#include <arpa/inet.h>
+#include <ctime>
+#include <map>
+#include <string>
+
+namespace
+{
+  struct DnsCacheEntry
+  {
+    std::string ip;
+    time_t when;
+  };
+
+  // Time after which a cached entry is considered stale and looked up again.
+  const time_t DNS_TTL_SECONDS = 5 * 60;
+  // Maximum number of cached hostnames (this is a machine with little RAM).
+  const size_t DNS_CACHE_MAX = 8;
+
+  std::map<std::string, DnsCacheEntry> dnsCache;
+}
+
+// Returns the IP address for the given host, or NULL if it couldn't be
+// resolved (in which case the caller can fall back to passing the hostname
+// to the TCP connect function). The returned string is owned by the DNS
+// cache, so callers must not free it.
+static const char * dnsLookup(const char * host)
+{
+  if (host == NULL || *host == '\0')
+    return NULL;
+
+  // If the "hostname" is already an IP address, use it as it is.
+  struct in_addr addr;
+  if (inet_aton(host, &addr) != 0)
+    return host;
+
+  std::string key(host);
+  time_t now = time(NULL);
+
+  std::map<std::string, DnsCacheEntry>::iterator it = dnsCache.find(key);
+  if (it != dnsCache.end() and (now - it->second.when) < DNS_TTL_SECONDS)
+    return it->second.ip.c_str();
+
+  // Not in the cache (or the entry expired): do the actual lookup.
+  struct hostent * hp = gethostbyname(host);
+  if (hp == NULL or hp->h_addr_list == NULL or hp->h_addr_list[0] == NULL)
+    return NULL;
+
+  DnsCacheEntry entry;
+  entry.ip = inet_ntoa(*(struct in_addr *)hp->h_addr_list[0]);
+  entry.when = now;
+
+  if (it != dnsCache.end())
+  {
+    // Reuse the existing slot of the expired entry.
+    it->second = entry;
+  }
+  else
+  {
+    // Make room if the cache is full: drop the entry that was used the
+    // longest time ago.
+    if (dnsCache.size() >= DNS_CACHE_MAX)
+    {
+      std::map<std::string, DnsCacheEntry>::iterator oldest = dnsCache.begin();
+      for (std::map<std::string, DnsCacheEntry>::iterator i = dnsCache.begin();
+           i != dnsCache.end(); ++i)
+      {
+        if (i->second.when < oldest->second.when)
+          oldest = i;
+      }
+      dnsCache.erase(oldest);
+    }
+    dnsCache[key] = entry;
+  }
+
+  return dnsCache[key].ip.c_str();
 }
 
 void Client::setConnection(const char * ip, int port)
 {
+  free(m_host);
+  m_host = strdup(ip);
   free(m_ip);
-  m_ip = strdup(ip);
+  m_ip = NULL;
+  const char * resolved = dnsLookup(ip);
+  m_ip = strdup(resolved ? resolved : ip);
   m_port = port;
 }
 
@@ -272,7 +363,7 @@ int Client::sslEnable(void)
     return -1;
   }
 
-  ret = mbedtls_ssl_set_hostname(&ssl, m_ip);
+  ret = mbedtls_ssl_set_hostname(&ssl, m_host ? m_host : m_ip);
   if (ret != 0)
   {
     mbedtls_print_error(ret);

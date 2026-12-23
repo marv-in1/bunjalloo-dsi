@@ -40,6 +40,12 @@ LIBDIRS += ../../3rdparty \
            ../../bunjalloo \
            ../../tools/libfont \
 
+# Optional: location of a custom SDL 1.2 installation, as supported by
+# bunjalloo/Makefile.
+ifdef SDL_PREFIX
+    LIBDIRS += $(SDL_PREFIX)
+endif
+
 # Build artifacts
 # ---------------
 

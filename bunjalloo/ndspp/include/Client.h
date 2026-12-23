@@ -77,8 +77,12 @@ namespace nds {
       inline bool isConnected() const { return m_connected; }
 
       /** Set the connection details.
-       * @param ip IP address to connect to.
+       * @param ip IP address or hostname to connect to.
        * @param port port to connect to.
+       *
+       * If a hostname is passed, it is resolved through a small DNS cache
+       * (hostnames are re-resolved after a timeout). The original hostname
+       * is kept for TLS SNI and certificate validation.
        */
       void setConnection(const char * ip, int port);
 
@@ -108,6 +112,7 @@ namespace nds {
       char * m_ip;
       //! The port on the server to connect to
       int m_port;
+      char * m_host;
       //! The status of the connection
       bool m_connected;
       ///! The connection has done the SSL handshake and is encrypted
