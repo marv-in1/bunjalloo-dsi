@@ -94,6 +94,12 @@ else ifeq ($(PLAT),NDS)
 
 endif
 
+# Optional: location of a custom SDL 1.2 installation
+# (headers in $(SDL_PREFIX)/include/SDL, libs in $(SDL_PREFIX)/lib)
+ifdef SDL_PREFIX
+    LIBDIRS += $(SDL_PREFIX)
+endif
+
 LIBDIRS += ../3rdparty/
 
 # Build artifacts
