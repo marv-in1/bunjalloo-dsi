@@ -80,6 +80,7 @@ TEST_F(BoxLayoutTest, Simple)
 
   m_layout->add(comp1);
   m_layout->add(comp2);
+  m_layout->doLayout();
 
   Rectangle r2 = r1;
   r2.y = r1.bottom();
@@ -87,7 +88,7 @@ TEST_F(BoxLayoutTest, Simple)
   EXPECT_TRUE(r1 == comp1->bounds()) << "Component 1 bounds";
   EXPECT_TRUE(r2 == comp2->bounds()) << "Component 2 bounds";
   EXPECT_EQ(r2.bottom(), m_layout->height());
-  EXPECT_EQ(2U, m_layout->boxCount());
+  EXPECT_EQ(3U, m_layout->boxCount());
 }
 
 TEST_F(BoxLayoutTest, Packed)
@@ -113,13 +114,14 @@ TEST_F(BoxLayoutTest, Packed)
 
   m_layout->add(comp1);
   m_layout->add(comp2);
+  m_layout->doLayout();
 
   Rectangle r2 = r1;
   r2.x = r1.right();
 
   EXPECT_TRUE(r1 == comp1->bounds()) << "Component 1 bounds";
   EXPECT_TRUE(r2 == comp2->bounds()) << "Component 2 bounds";
-  EXPECT_EQ(1U, m_layout->boxCount());
+  EXPECT_EQ(3U, m_layout->boxCount());
 }
 
 TEST_F(BoxLayoutTest, Packed2)
@@ -152,6 +154,7 @@ TEST_F(BoxLayoutTest, Packed2)
   m_layout->add(comp1);
   m_layout->add(comp2);
   m_layout->add(comp3);
+  m_layout->doLayout();
 
   // r1 is as expected
   // r2 should be at r1.right
@@ -163,7 +166,7 @@ TEST_F(BoxLayoutTest, Packed2)
   EXPECT_TRUE(r1 == comp1->bounds()) << "Component 1 bounds";
   EXPECT_TRUE(r2 == comp2->bounds()) << "Component 2 bounds";
   EXPECT_TRUE(r3 == comp3->bounds()) << "Component 2 bounds";
-  EXPECT_EQ(1U, m_layout->boxCount());
+  EXPECT_EQ(4U, m_layout->boxCount());
 }
 
 TEST_F(BoxLayoutTest, Packed3)
@@ -206,6 +209,7 @@ TEST_F(BoxLayoutTest, Packed3)
   m_layout->add(comp2);
   m_layout->add(comp3);
   m_layout->add(comp4);
+  m_layout->doLayout();
 
   // r1 is as expected
   // r2 should be at r1.right
@@ -221,7 +225,7 @@ TEST_F(BoxLayoutTest, Packed3)
   EXPECT_TRUE(r2 == comp2->bounds()) << "Component 2 bounds";
   EXPECT_TRUE(r3 == comp3->bounds()) << "Component 3 bounds";
   EXPECT_TRUE(r4 == comp4->bounds()) << "Component 4 bounds";
-  EXPECT_EQ(2U, m_layout->boxCount());
+  EXPECT_EQ(5U, m_layout->boxCount());
 }
 
 TEST_F(BoxLayoutTest, Resize)
@@ -258,7 +262,7 @@ TEST_F(BoxLayoutTest, Resize)
   small.x = r1.right();
   EXPECT_TRUE(r1 == comp1->bounds()) << "Component 1 bounds pre-resize";
   EXPECT_TRUE(small == comp2->bounds()) << "Component 2 bounds pre-resize";
-  EXPECT_EQ(1U, m_layout->boxCount());
+  EXPECT_EQ(3U, m_layout->boxCount());
 
   // now resize..
   comp2->setSize(r1.w, r1.h);
@@ -270,7 +274,7 @@ TEST_F(BoxLayoutTest, Resize)
 
   EXPECT_TRUE(r1 == comp1->bounds()) << "Component 1 bounds";
   EXPECT_TRUE(r2 == comp2->bounds()) << "Component 2 bounds";
-  EXPECT_EQ(2U, m_layout->boxCount());
+  EXPECT_EQ(3U, m_layout->boxCount());
 }
 
 TEST_F(BoxLayoutTest, SetLocation)
@@ -303,20 +307,21 @@ TEST_F(BoxLayoutTest, SetLocation)
 
   m_layout->add(comp1);
   m_layout->add(comp2);
+  m_layout->doLayout();
 
   Rectangle r2 = r1;
   r2.y = r1.bottom();
 
   EXPECT_TRUE(r1 == comp1->bounds()) << "Component 1 bounds";
   EXPECT_TRUE(r2 == comp2->bounds()) << "Component 2 bounds";
-  EXPECT_EQ(2U, m_layout->boxCount());
+  EXPECT_EQ(3U, m_layout->boxCount());
 
   m_layout->setLocation(0, -10);
   r1.y = -10;
   r2.y = r1.bottom();
   EXPECT_TRUE(r1 == comp1->bounds()) << "Component 1 bounds after setLocation";
   EXPECT_TRUE(r2 == comp2->bounds()) << "Component 2 bounds after setLocation";
-  EXPECT_EQ(2U, m_layout->boxCount());
+  EXPECT_EQ(3U, m_layout->boxCount());
 }
 
 TEST_F(BoxLayoutTest, NastySize)
@@ -348,6 +353,7 @@ TEST_F(BoxLayoutTest, NastySize)
 
   m_layout->add(comp1);
   m_layout->add(comp2);
+  m_layout->doLayout();
 
   // size should be max size of m_layout
   r1.w = m_layout->width();
@@ -357,7 +363,7 @@ TEST_F(BoxLayoutTest, NastySize)
   EXPECT_TRUE(r1 == comp1->bounds()) << "Component 1 bounds";
   EXPECT_TRUE(r2 == comp2->bounds()) << "Component 2 bounds";
   EXPECT_EQ(r2.bottom(), m_layout->height());
-  EXPECT_EQ(2U, m_layout->boxCount());
+  EXPECT_EQ(3U, m_layout->boxCount());
 }
 
 TEST_F(BoxLayoutTest, ResizeImages)
@@ -427,7 +433,7 @@ TEST_F(BoxLayoutTest, ResizeImages)
     EXPECT_TRUE(ex3 == c3->bounds());
     EXPECT_TRUE(ex4 == c4->bounds());
     EXPECT_TRUE(ex5 == c5->bounds());
-    EXPECT_EQ(3U, m_layout->boxCount());
+    EXPECT_EQ(6U, m_layout->boxCount());
   }
 
   c2->setSize(249, 94);
@@ -460,7 +466,7 @@ TEST_F(BoxLayoutTest, ResizeImages)
     EXPECT_TRUE(ex3 == c3->bounds());
     EXPECT_TRUE(ex4 == c4->bounds());
     EXPECT_TRUE(ex5 == c5->bounds());
-    EXPECT_EQ(4U, m_layout->boxCount());
+    EXPECT_EQ(6U, m_layout->boxCount());
   }
 
   /*
@@ -495,7 +501,7 @@ TEST_F(BoxLayoutTest, ResizeImages)
     EXPECT_TRUE(ex3 == c3->bounds());
     EXPECT_TRUE(ex4 == c4->bounds());
     EXPECT_TRUE(ex5 == c5->bounds());
-    EXPECT_EQ(5U, m_layout->boxCount());
+    EXPECT_EQ(6U, m_layout->boxCount());
     EXPECT_EQ(26+94+52+232+26, m_layout->height());
   }
 }
@@ -558,5 +564,5 @@ TEST_F(BoxLayoutTest, Newline)
   EXPECT_TRUE(r3 == c3->bounds());
   EXPECT_TRUE(r4 == c4->bounds());
   EXPECT_EQ(r3.bottom(), m_layout->height());
-  EXPECT_EQ(2U, m_layout->boxCount());
+  EXPECT_EQ(5U, m_layout->boxCount());
 }

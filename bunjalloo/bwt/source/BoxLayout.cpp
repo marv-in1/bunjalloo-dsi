@@ -245,7 +245,9 @@ void BoxLayout::addToLayout(Component *child)
     // If a new line hasn't been forced and a new indentation hasn't been set,
     // try to add the new component to the right of the previous ones.
 
-    if ((w + lastBoxX + lastBoxW) < width())
+    // The new component fits to the right of the previous ones if it ends at
+    // the right edge of the layout at most (an exact fit still fits).
+    if ((w + lastBoxX + lastBoxW) <= width())
     {
       canBeAppended = true;
       child->setLocation(lastBoxX + lastBoxW, lastBoxY);
@@ -256,7 +258,13 @@ void BoxLayout::addToLayout(Component *child)
   {
     // If it can't be appended (it doesn't fit, or a new line/indentation has
     // been requested) add it below everything else.
-    child->setLocation(child->indentation(), m_bounds.h);
+    //
+    // An indentation of -1 means "undefined", which is not a valid X
+    // coordinate, so clamp it to the left edge of the layout.
+    int indentation = child->indentation();
+    if (indentation < 0)
+      indentation = 0;
+    child->setLocation(indentation, m_bounds.h);
   }
 
   Box * newBox = new (std::nothrow) Box(this);
@@ -369,7 +377,13 @@ void BoxLayout::doLayout(bool force)
   std::vector<bool> forceEndVector;
 
   // Delete all Boxes to avoid mem leaks
-  for (std::list<Box*>::const_iterator it(m_boxes.begin()); it != m_boxes.end(); ++it)
+  //
+  // The force-end flags are stored in the Boxes, one per child component (plus
+  // the initial empty Box). Iterate in reverse order (oldest Box first, the
+  // same order as m_children) so that the flags are applied to the same
+  // components that set them when the boxes are recreated below.
+  for (std::list<Box*>::const_reverse_iterator it(m_boxes.rbegin());
+       it != m_boxes.rend(); ++it)
   {
     Box *b(*it);
     forceEndVector.push_back(b->forceEnd());
@@ -379,7 +393,10 @@ void BoxLayout::doLayout(bool force)
 
   // Recreate list of Boxes
   initBoxes();
-  int i = 0;
+  // The first entry of the vector is the flag of the initial empty Box, which
+  // doesn't correspond to any child. The flags of the children start at index
+  // 1: forceEndVector[i - 1] is the flag of the (i - 1)th child.
+  int i = 1;
   for (std::vector<Component*>::iterator it(m_children.begin()); it != m_children.end(); ++it)
   {
     Component *c(*it);
