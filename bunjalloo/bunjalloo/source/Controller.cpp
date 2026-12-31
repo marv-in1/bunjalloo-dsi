@@ -22,6 +22,7 @@
 #include "Config.h"
 #include "ConfigParser.h"
 #include "CookieJar.h"
+#include "DebugLog.h"
 #include "FontFactory.h"
 #include "HeaderParser.h"
 #include "Language.h"
@@ -167,6 +168,10 @@ void Controller::handleUri(const URI & uri)
 
 void Controller::doUri(const URI & uri)
 {
+  // Log the navigation, including the free heap memory, so that a crash
+  // log on the SD card shows which page was being loaded and whether the
+  // memory ran out.
+  DebugLog::write("NAV " + uri.asString() + " | " + nds::System::meminfo());
   // cout << uri.asString() << endl;
   if (uri.isValid()) {
     m_document.setUri(uri.asString());

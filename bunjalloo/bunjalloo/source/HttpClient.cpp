@@ -49,6 +49,7 @@
 #include "Config.h"
 #include "Controller.h"
 #include "CookieJar.h"
+#include "DebugLog.h"
 #include "Document.h"
 #include "HttpClient.h"
 #include "Language.h"
@@ -394,11 +395,13 @@ void HttpClient::handleNextState()
 
     case FINISHED:
       debug("FINISHED");
+      DebugLog::write("DONE " + m_uri.asString() + " | " + nds::System::meminfo());
       m_finished = true;
       break;
 
     case FAILED:
       debug("FAILED");
+      DebugLog::write("FAIL " + m_uri.asString() + " | " + nds::System::meminfo());
       m_total = 0;
       m_finished = true;
       finish();

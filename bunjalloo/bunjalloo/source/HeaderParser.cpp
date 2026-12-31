@@ -449,6 +449,9 @@ void HeaderParser::fireData()
     m_stream->avail_out = 0;
     m_stream->avail_in = length;
     m_stream->next_in = in;
+    // Safety net: a corrupt stream must not keep this loop forever.
+    int iterations = 0;
+    const int MAX_INFLATE_ITERATIONS = 100000;
     do {
       if (m_stream->avail_out == 0) {
         m_stream->avail_out = WINSIZE;
@@ -485,6 +488,12 @@ void HeaderParser::fireData()
       }
       // once done, feed the data to the html parser.
       m_htmlParser->feed(m_window, decoded);
+      if (++iterations > MAX_INFLATE_ITERATIONS)
+      {
+        // Give up on this stream instead of hanging the browser.
+        m_stream->avail_in = 0;
+        break;
+      }
     } while (m_stream->avail_in != 0);
     delete [] in;
   }
