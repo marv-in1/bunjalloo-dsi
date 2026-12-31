@@ -250,6 +250,8 @@ void HttpClient::get(const URI & uri)
 {
   if (isConnected())
   {
+    if (m_controller)
+      m_controller->notifyNetworkActivity();
     string s;
     s += uri.method();
     s += " ";

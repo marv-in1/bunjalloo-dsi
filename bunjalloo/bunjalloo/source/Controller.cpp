@@ -40,6 +40,11 @@
 
 using namespace std;
 
+// Time in seconds after which the wifi is disconnected when the browser
+// has been idle. This saves battery and keeps the wireless chip inactive
+// during DSi sleep mode.
+static const int WIFI_IDLE_TIMEOUT = 60;
+
 static const char s_errorText[] = {
 "<html> <meta http-equiv='Content-Type' content='text/html; charset=utf-8' />"
 };
@@ -172,6 +177,12 @@ void Controller::doUri(const URI & uri)
   // log on the SD card shows which page was being loaded and whether the
   // memory ran out.
   DebugLog::write("NAV " + uri.asString() + " | " + nds::System::meminfo());
+  if (uri.protocol() == URI::HTTP_PROTOCOL or uri.protocol() == URI::HTTPS_PROTOCOL)
+  {
+    // Make sure the wifi is active (it may have been disconnected after
+    // a period of idleness). On the SDL build this is a no-op.
+    nds::Wifi9::instance().connect();
+  }
   // cout << uri.asString() << endl;
   if (uri.isValid()) {
     m_document.setUri(uri.asString());
@@ -272,6 +283,19 @@ void Controller::mainLoop()
 {
   for (;;) {
     m_view->tick();
+
+    // Disconnect the wifi after the browser has been idle for a while.
+    // Apart from saving battery, this keeps the wireless chip inactive
+    // while the DSi is in sleep mode, which can otherwise make the
+    // console hang when it wakes up again.
+    if (wifiInitialised()
+        and nds::Wifi9::instance().connected()
+        and (time(NULL) - m_lastNetworkActivity) > WIFI_IDLE_TIMEOUT)
+    {
+      DebugLog::write("WIFI disconnect (idle)");
+      nds::Wifi9::instance().disconnect();
+    }
+
     cothread_yield_irq(IRQ_VBLANK);
   }
 }
@@ -508,6 +532,11 @@ bool Controller::wifiInitialised() const
   return m_wifiInit;
 }
 
+void Controller::notifyNetworkActivity()
+{
+  m_lastNetworkActivity = time(NULL);
+}
+
 void Controller::stop()
 {
   m_stop = true;
@@ -594,6 +623,7 @@ void Controller::queueUri(const URI & uri)
   if (uri.protocol() == URI::HTTPS_PROTOCOL or
       uri.protocol() == URI::HTTP_PROTOCOL)
   {
+    nds::Wifi9::instance().connect();
     m_downloadQ.push(uri);
   }
 }

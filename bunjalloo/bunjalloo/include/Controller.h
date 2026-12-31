@@ -22,6 +22,7 @@
 #include "Document.h"
 #include "HttpClient.h"
 #include "URI.h"
+#include <ctime>
 #include <queue>
 
 class View;
@@ -97,6 +98,13 @@ class Controller
      */
     bool wifiInitialised() const;
 
+    /** Notify the controller that a network request was started.
+     *
+     * This resets the idle timer that controls disconnecting the wifi
+     * when the browser isn't used for a while.
+     */
+    void notifyNetworkActivity();
+
     /** Get the cache object.
      * @return the Cache object.
      */
@@ -119,6 +127,9 @@ class Controller
     Cache m_cache { m_document, false };
     HttpClient m_httpClient { };
     bool m_wifiInit { false };
+    // Time of the last network request. Used to disconnect the wifi after
+    // the browser has been idle for a while.
+    time_t m_lastNetworkActivity { 0 };
     bool m_stop { false };
     int m_redirected { 0 };
     int m_maxRedirects { MAX_REDIRECTS };

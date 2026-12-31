@@ -39,37 +39,34 @@ bool Wifi9::connected() const
 void Wifi9::initialise()
 {
   Wifi_InitDefault(WFC_CONNECT | WIFI_ATTEMPT_DSI_MODE);
+  // Wifi_InitDefault() starts connecting to the configured access point
+  // right away, so from here on the library is in "connected" mode.
+  m_connected = true;
 }
 
 void Wifi9::connect()
 {
-  m_connected = true;
-#if 0
-  // TODO(Antonio): Let the user disconnect to save battery
-  // if connected, you can use the berkley sockets interface to connect to the internet
-  if (m_connected) {
-    WifiStatus s = status();
-    switch (s)
-    {
-      case SEARCHING:
-      case AUTHENTICATING:
-      case ASSOCIATING:
-      case ACQUIRINGDHCP:
-      case ASSOCIATED:
-        /* In all these cases, do nothing */
-        return;
-
-      case DISCONNECTED:
-      case CANNOTCONNECT:
-        /* Try to reconnect */
-        break;
-    }
+  if (not m_connected)
+  {
+    // The radio was disabled: power it back on and reconnect to the
+    // configured access point. Wifi_AutoConnect() is asynchronous, the
+    // connection status is polled through status().
+    Wifi_EnableWifi();
+    Wifi_AutoConnect();
+    m_connected = true;
+    return;
   }
-  m_connected = true;
-  // simple WFC connect:
-  // request connect - uses the stored data to connect
-  //Wifi_AutoConnect();
-#endif
+
+  // The library is active: reconnect if the association was lost.
+  switch (status())
+  {
+    case DISCONNECTED:
+    case CANNOTCONNECT:
+      Wifi_AutoConnect();
+      break;
+    default:
+      break;
+  }
 }
 
 Wifi9::WifiStatus Wifi9::status() const
@@ -96,12 +93,17 @@ Wifi9::WifiStatus Wifi9::status() const
 
 void Wifi9::disconnect()
 {
-#if 0
-  // TODO(Antonio): Let the user disconnect to save battery
-  Wifi_DisconnectAP();
-  Wifi_DisableWifi();
-#endif
-  m_connected = false;
+  if (m_connected)
+  {
+    // Stop all wireless transmission and reception, but keep the library
+    // initialized so that connect() can cheaply re-enable the radio.
+    //
+    // This also matters for the DSi sleep mode: leaving the wireless chip
+    // active while the console is asleep can make the DSi hang when it
+    // wakes up again.
+    Wifi_DisableWifi();
+    m_connected = false;
+  }
 }
 
 int Wifi9::signalStrength() const
